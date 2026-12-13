@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4faf5">
+<title>Nutri — 饮食记录</title>
+<style>
+:root{--bg:#f5faf6;--card:#fff;--green:#6caa82;--pale:#e7f3e9;--ink:#203328;--muted:#7b8b80;--line:#e8eee9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app{max-width:520px;margin:auto;min-height:100vh;padding:env(safe-area-inset-top) 16px 100px}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 2px 12px}.logo{font-size:27px;font-weight:800;letter-spacing:-1px}.logo span{color:var(--green)}.date,.sub,.tiny{color:var(--muted);font-size:12px}
+.card{background:white;border:1px solid var(--line);border-radius:20px;padding:17px;margin:12px 0;box-shadow:0 8px 28px #2a52350b}
+h2{font-size:17px;margin:0 0 14px}h3{font-size:15px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tag{font-size:11px;background:var(--pale);color:#548364;padding:5px 9px;border-radius:20px}
+.macros,.energy{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.macro,.energy-tile{background:#f7fbf7;border-radius:14px;padding:12px 9px}.macro b{display:block;font-size:20px;margin:7px 0 3px}.macro small,.energy-tile small{font-size:11px;color:var(--muted)}
+.energy{grid-template-columns:1fr 1fr}.energy-tile{padding:14px}
+.target-box{margin-top:14px;padding:14px;background:#f7fbf7;border-radius:15px}.target-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.target-value{font-size:22px;font-weight:750;color:#376c49;margin:8px 0}.progress{height:10px;background:#e5eee7;border-radius:99px;overflow:hidden;margin:10px 0 7px}.progress>div{height:100%;width:0;background:#80b995;border-radius:99px;transition:width .25s}.target-foot{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}.energy-tile strong{display:block;font-size:25px;color:#376c49;margin:8px 0 5px;letter-spacing:-.5px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.p{background:#6caa82}.c{background:#d7a64b}.f{background:#76a4c9}
+button{border:0;border-radius:13px;padding:12px 14px;font-size:14px;font-weight:650;cursor:pointer}.primary{background:var(--green);color:white}.secondary{background:var(--pale);color:#477957}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}input,select{width:100%;border:1px solid var(--line);background:#fbfdfb;border-radius:12px;padding:12px;font-size:15px;color:var(--ink);margin-top:6px}
+.row{display:flex;gap:9px;align-items:end}.row>*{flex:1;min-width:0}.field{margin:10px 0}.field label{font-size:12px;color:var(--muted)}
+.meal{padding:13px 0;border-bottom:1px solid var(--line)}.meal:last-child{border:0;padding-bottom:0}.meal-head,.foodline,.activity-row{display:flex;justify-content:space-between;gap:9px;align-items:center}.foodline,.activity-row{padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.foodline span:last-child{color:var(--muted);text-align:right}.empty{font-size:13px;color:#9aa79d;padding:8px 0}
+.notice{font-size:12px;line-height:1.65;color:var(--muted);background:#f8fbf8;padding:11px;border-radius:12px;margin-top:12px}
+nav{position:fixed;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:492px;margin:0 auto;background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);border:1px solid rgba(255,255,255,.82);border-radius:30px;display:flex;justify-content:center;align-items:center;padding:7px 7px;z-index:5;box-shadow:0 8px 30px rgba(40,75,50,.13),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(130,160,140,.10)}
+nav button{background:transparent;color:var(--muted);flex:1;max-width:125px;min-height:48px;padding:6px 2px;border-radius:23px;font-weight:550;transition:background .2s,color .2s,transform .2s}nav button.active{color:#39764d;background:rgba(221,241,226,.72);box-shadow:inset 0 1px 2px rgba(255,255,255,.9),0 2px 8px rgba(70,120,80,.08)}nav button:active{transform:scale(.96)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav{background:rgba(255,255,255,.96)}}
+.panel{display:none}.panel.active{display:block}.result{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center}.history{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">Nutri<span>.</span></div><div class="date" id="today"></div></header>
+
+<section id="home" class="panel active">
+ <div class="card">
+  <div class="top"><div><h2>今日营养</h2><div class="sub">记录日常饮食，关注营养均衡</div></div><span class="tag">本地保存</span></div>
+  <div class="macros">
+   <div class="macro"><small><i class="dot p"></i>蛋白质</small><b id="protein">0.0g</b><small>今日累计</small></div>
+   <div class="macro"><small><i class="dot c"></i>碳水</small><b id="carbs">0.0g</b><small>今日累计</small></div>
+   <div class="macro"><small><i class="dot f"></i>脂肪</small><b id="fat">0.0g</b><small>今日累计</small></div>
+  </div>
+ </div>
+ <div class="card">
+  <div class="top"><div><h2>今日能量</h2><div class="sub">摄入与运动记录</div></div><span class="tag">能量参考</span></div>
+  <div class="energy">
+   <div class="energy-tile"><span class="sub">食物能量摄入</span><strong id="energyIn">0 kcal</strong><small>根据三大营养素估算</small></div>
+   <div class="energy-tile"><span class="sub">运动消耗</span><strong id="energyOut">0 kcal</strong><small>按记录值估算</small></div>
+   <div class="energy-tile"><span class="sub">基础代谢参考</span><strong id="bmrDisplay">未设置</strong><small>来自个人设置</small></div>
+   <div class="energy-tile"><span class="sub">每日能量需求参考</span><strong id="needDisplay">未设置</strong><small>不代表进食上限</small></div>
+  </div>
+  <div class="target-box">
+   <div class="target-head"><b>每日摄入参考目标</b><span class="tag">可在「我的」修改</span></div>
+   <div class="target-value" id="targetValue">尚未设置</div>
+   <div class="progress"><div id="targetProgress"></div></div>
+   <div class="target-foot"><span id="targetPercent">设置参考目标后显示进度</span><span id="targetStatus">仅供参考</span></div>
+  </div>
+  <div class="notice">运动消耗只是估算，不等于全天总消耗。参考目标不是进食上限；达到目标后仍可正常记录饮食，也不把运动消耗从目标中扣除。请根据饥饿感、活动量和身体需要正常进食。</div>
+ </div>
+ <div class="card">
+  <div class="top"><div><h2>今日运动</h2><div class="sub">记录骑行、跑步或其他活动</div></div><span class="tag">手动记录</span></div>
+  <div class="row">
+   <div class="field"><label>运动项目</label><select id="activityType"><option>骑行</option><option>跑步</option><option>步行</option><option>力量训练</option><option>其他</option></select></div>
+   <div class="field"><label>消耗估算（kcal）</label><input id="activityKcal" type="number" min="1" placeholder="例如 300"></div>
+  </div>
+  <button class="secondary" style="width:100%" onclick="addActivity()">＋ 记录运动</button>
+  <div id="activityList"></div>
+ </div>
+ <div class="actions"><button class="primary" onclick="showTab('add')">＋ 添加食物</button><button class="secondary" onclick="showTab('photo')">拍照记录</button></div>
+ <div class="card"><h2>今日饮食</h2><div id="mealList"></div></div>
+</section>
+
+<section id="add" class="panel">
+ <div class="card"><h2>搜索食物</h2><input id="search" placeholder="例如：米饭、鸡蛋、oatmeal" oninput="renderSearch()"><div class="tiny">当前为常见食物示例数据库，营养值为参考值。</div><div id="searchResults"></div></div>
+ <div class="card">
+  <h2>手动添加食物</h2>
+  <div class="field"><label>食物名称</label><input id="customName" placeholder="输入食物名称"></div>
+  <div class="row"><div class="field"><label>份量（克）</label><input id="customGrams" type="number" min="1" value="100"></div><div class="field"><label>餐次</label><select id="customMeal"><option>早餐</option><option>午餐</option><option>晚餐</option><option>加餐</option></select></div></div>
+  <div class="row"><div class="field"><label>蛋白质/100g</label><input id="customP" type="number" min="0" step=".1" placeholder="0"></div><div class="field"><label>碳水/100g</label><input id="customC" type="number" min="0" step=".1" placeholder="0"></div><div class="field"><label>脂肪/100g</label><input id="customF" type="number" min="0" step=".1" placeholder="0"></div></div>
+  <button class="primary" style="width:100%" onclick="addCustom()">添加记录</button>
+ </div>
+</section>
+
+<section id="photo" class="panel">
+ <div class="card"><h2>拍照记录</h2><p class="sub">拍摄或选择食物照片，辅助你确认食物。</p><input type="file" id="photoInput" accept="image/*" capture="environment"><img id="preview" style="display:none;width:100%;max-height:210px;object-fit:cover;border-radius:14px;margin-top:10px"><div id="photoFields" style="display:none"><div class="field"><label>食物名称</label><input id="photoName" placeholder="例如：鸡肉饭"></div><div class="row"><input id="photoGrams" type="number" value="100" min="1"><select id="photoMeal"><option>午餐</option><option>早餐</option><option>晚餐</option><option>加餐</option></select></div><button class="primary" style="width:100%;margin-top:12px" onclick="photoToSearch()">去搜索添加</button></div><div class="notice">当前版本没有 AI 自动识别功能。照片只用于辅助确认，系统不会假装识别食材或营养数据。</div></div>
+</section>
+
+<section id="stats" class="panel"><div class="card"><h2>历史记录</h2><div id="history"></div></div></section>
+<section id="me" class="panel">
+ <div class="card">
+  <div class="top"><div><h2>身体数据与能量设置</h2><div class="sub">资料保存在当前设备，可随时修改</div></div><span class="tag">个人设置</span></div>
+  <div class="row">
+   <div class="field"><label>年龄（岁）</label><input id="profileAge" type="number" min="1" max="110" placeholder="例如 16"></div>
+   <div class="field"><label>身高（cm）</label><input id="profileHeight" type="number" min="50" max="250" placeholder="例如 165"></div>
+   <div class="field"><label>体重（kg）</label><input id="profileWeight" type="number" min="10" max="300" step=".1" placeholder="例如 53"></div>
+  </div>
+  <div class="field"><label>基础代谢（kcal/天，可选手动填写）</label><input id="profileBmr" type="number" min="1" max="5000" placeholder="如没有可靠数值，可以留空"></div>
+  <div class="field"><label>每日摄入参考目标（kcal/天，可选）</label><input id="profileNeed" type="number" min="1" max="8000" placeholder="填写你已有的专业评估参考值"></div>
+  <button class="primary" style="width:100%" onclick="saveProfile()">保存身体数据</button>
+  <div class="notice">基础代谢不等于每日所需能量。尤其在成长发育阶段，能量需求会受成长、活动量等因素影响。参考目标仅用于观察记录进度，不是硬性摄入上限；不建议自行压低目标或因达到目标而跳过正餐。若不清楚适合自己的参考值，可请医生或注册营养师协助评估。</div>
+ </div>
+ <div class="card"><h2>我的 Nutri</h2><p class="sub">个人饮食记录工具 · 数据保存在当前浏览器</p><button class="secondary" style="width:100%;margin:8px 0" onclick="exportData()">导出备份（JSON）</button><button class="secondary" style="width:100%;margin:4px 0" onclick="document.getElementById('importFile').click()">导入备份</button><input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(event)"><button class="secondary" style="width:100%;margin:4px 0" onclick="clearToday()">清空今日记录</button><div class="notice">请定期导出备份。清除 Safari 网站数据或更换设备可能导致本地记录丢失。</div></div></section>
+</div>
+<nav><button class="active" data-tab="home" onclick="showTab('home')">⌂<br><small>首页</small></button><button data-tab="add" onclick="showTab('add')">⌕<br><small>搜索</small></button><button data-tab="photo" onclick="showTab('photo')">▧<br><small>拍照</small></button><button data-tab="stats" onclick="showTab('stats')">▥<br><small>记录</small></button><button data-tab="me" onclick="showTab('me')">○<br><small>我的</small></button></nav>
+
+<script>
+const foods=[
+{name:"白米饭（熟）",en:"Cooked white rice",p:2.7,c:28.2,f:.3},{name:"燕麦片（干）",en:"Rolled oats, dry",p:13.2,c:67.7,f:6.5},{name:"鸡蛋（全蛋）",en:"Whole egg",p:12.6,c:.7,f:9.5},{name:"鸡胸肉（熟）",en:"Cooked chicken breast",p:31,c:0,f:3.6},{name:"香蕉",en:"Banana",p:1.1,c:22.8,f:.3},{name:"苹果",en:"Apple",p:.3,c:13.8,f:.2},{name:"牛奶（全脂）",en:"Whole milk",p:3.2,c:4.8,f:3.3},{name:"原味酸奶",en:"Plain yogurt",p:5.3,c:7,f:3.3},{name:"三文鱼（熟）",en:"Cooked salmon",p:22,c:0,f:12},{name:"西兰花（熟）",en:"Cooked broccoli",p:2.4,c:7.2,f:.4},{name:"土豆（熟）",en:"Boiled potato",p:1.9,c:20.1,f:.1},{name:"豆腐（北豆腐）",en:"Firm tofu",p:12.2,c:2,f:4.8},{name:"全麦面包",en:"Whole wheat bread",p:12.5,c:43,f:3.5},{name:"意大利面（熟）",en:"Cooked pasta",p:5.8,c:30.9,f:.9},{name:"牛肉（瘦，熟）",en:"Lean beef, cooked",p:26,c:0,f:10}
+];
+const KEY="nutri_v1_entries", ACTIVITY_KEY="nutri_v1_activities", PROFILE_KEY="nutri_v1_profile";
+let entries=JSON.parse(localStorage.getItem(KEY)||"[]"),activities=JSON.parse(localStorage.getItem(ACTIVITY_KEY)||"[]");
+let profile=JSON.parse(localStorage.getItem(PROFILE_KEY)||"{}");
+const todayKey=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmt=n=>(Number(n)||0).toFixed(1);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function save(){localStorage.setItem(KEY,JSON.stringify(entries));renderAll()}
+function saveActivities(){localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities));renderAll()}
+function loadProfile(){document.getElementById("profileAge").value=profile.age||"";document.getElementById("profileHeight").value=profile.height||"";document.getElementById("profileWeight").value=profile.weight||"";document.getElementById("profileBmr").value=profile.bmr||"";document.getElementById("profileNeed").value=profile.need||""}
+function saveProfile(){
+ const age=document.getElementById("profileAge").value, height=document.getElementById("profileHeight").value, weight=document.getElementById("profileWeight").value, bmr=document.getElementById("profileBmr").value, need=document.getElementById("profileNeed").value;
+ if((age&&(+age<1||+age>110))||(height&&(+height<50||+height>250))||(weight&&(+weight<10||+weight>300))||(bmr&&(+bmr<1||+bmr>5000))||(need&&(+need<1||+need>8000))){alert("请检查填写的数据范围");return}
+ profile={age:age?Number(age):"",height:height?Number(height):"",weight:weight?Number(weight):"",bmr:bmr?Number(bmr):"",need:need?Number(need):""};
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));renderAll();alert("身体数据已保存");
+}
+function showTab(id){document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));if(id==="add")renderSearch();if(id==="stats")renderHistory()}
+function addActivity(){const type=document.getElementById("activityType").value,kcal=Number(document.getElementById("activityKcal").value);if(!Number.isFinite(kcal)||kcal<=0){alert("请输入有效的运动消耗估算值");return}activities.push({id:crypto.randomUUID(),date:todayKey(),type,kcal});document.getElementById("activityKcal").value="";saveActivities()}
+function removeActivity(id){if(confirm("删除这条运动记录？")){activities=activities.filter(a=>a.id!==id);saveActivities()}}
+function renderAll(){
+ const day=todayKey(),todays=entries.filter(e=>e.date===day),sum=k=>todays.reduce((a,e)=>a+e[k]*e.grams/100,0);
+ const inKcal=Math.round(sum("p")*4+sum("c")*4+sum("f")*9),todayActs=activities.filter(a=>a.date===day),outKcal=todayActs.reduce((s,a)=>s+a.kcal,0);
+ document.getElementById("protein").textContent=fmt(sum("p"))+"g";document.getElementById("carbs").textContent=fmt(sum("c"))+"g";document.getElementById("fat").textContent=fmt(sum("f"))+"g";
+ document.getElementById("energyIn").textContent=inKcal.toLocaleString("zh-CN")+" kcal";document.getElementById("energyOut").textContent=Math.round(outKcal).toLocaleString("zh-CN")+" kcal";
+ document.getElementById("bmrDisplay").textContent=profile.bmr?Number(profile.bmr).toLocaleString("zh-CN")+" kcal":"未设置";
+ document.getElementById("needDisplay").textContent=profile.need?Number(profile.need).toLocaleString("zh-CN")+" kcal":"未设置";
+ document.getElementById("activityList").innerHTML=todayActs.length?todayActs.map(a=>'<div class="activity-row"><span>'+esc(a.type)+'</span><span>'+Math.round(a.kcal)+' kcal <a href="#" onclick="removeActivity(\''+a.id+'\');return false" style="color:#b57b72;text-decoration:none;margin-left:8px">删除</a></span></div>').join(""):'<div class="empty">今天还没有运动记录</div>';
+ document.getElementById("mealList").innerHTML=["早餐","午餐","晚餐","加餐"].map(m=>{const list=todays.filter(e=>e.meal===m);return '<div class="meal"><div class="meal-head"><h3>'+m+'</h3><span class="sub">'+list.length+' 项</span></div>'+(list.length?list.map(e=>'<div class="foodline"><span>'+esc(e.name)+' · '+e.grams+'g</span><span>P '+fmt(e.p*e.grams/100)+' / C '+fmt(e.c*e.grams/100)+' / F '+fmt(e.f*e.grams/100)+' <a href="#" onclick="removeEntry(\''+e.id+'\');return false" style="color:#b57b72;text-decoration:none">删除</a></span></div>').join(""):'<div class="empty">还没有记录</div>')+'</div>'}).join("");
+ document.getElementById("today").textContent=new Date().toLocaleDateString("zh-CN",{month:"long",day:"numeric",weekday:"short"});
+}
+function renderSearch(){const q=(document.getElementById("search").value||"").trim().toLowerCase(),list=foods.filter(f=>(f.name+" "+f.en).toLowerCase().includes(q));document.getElementById("searchResults").innerHTML=list.map(f=>'<div class="result"><div><b>'+esc(f.name)+'</b><div class="tiny">'+esc(f.en)+' · 每100g：P '+f.p+'g / C '+f.c+'g / F '+f.f+'g</div></div><button class="secondary" onclick="chooseFood('+foods.indexOf(f)+')">添加</button></div>').join("")||'<div class="empty">没有找到，可以手动添加。</div>'}
+function chooseFood(i){const f=foods[i],grams=Number(prompt("请输入"+f.name+"的重量（克）","100"));if(!Number.isFinite(grams)||grams<=0)return;const meal=prompt("选择餐次：早餐 / 午餐 / 晚餐 / 加餐","午餐");if(!["早餐","午餐","晚餐","加餐"].includes(meal))return;entries.push({id:crypto.randomUUID(),date:todayKey(),meal,name:f.name,grams,p:f.p,c:f.c,f:f.f});save();showTab("home")}
+function addCustom(){const name=document.getElementById("customName").value.trim(),grams=Number(document.getElementById("customGrams").value),p=Number(document.getElementById("customP").value),c=Number(document.getElementById("customC").value),f=Number(document.getElementById("customF").value),meal=document.getElementById("customMeal").value;if(!name||grams<=0||![p,c,f].every(x=>Number.isFinite(x)&&x>=0)){alert("请填写名称、有效克数和三项营养数据");return}entries.push({id:crypto.randomUUID(),date:todayKey(),meal,name,grams,p,c,f});save();showTab("home")}
+function removeEntry(id){if(confirm("删除这条记录？")){entries=entries.filter(e=>e.id!==id);save()}}
+function renderHistory(){const groups={};entries.forEach(e=>(groups[e.date]??=[]).push(e));const keys=Object.keys(groups).sort().reverse();document.getElementById("history").innerHTML=keys.length?keys.map(d=>{const a=groups[d],t=k=>a.reduce((s,e)=>s+e[k]*e.grams/100,0);return '<div class="history"><span><b>'+d+'</b><div class="tiny">'+a.length+' 条饮食记录</div></span><span>P '+fmt(t("p"))+'g · C '+fmt(t("c"))+'g · F '+fmt(t("f"))+'g</span></div>'}).join(""):'<div class="empty">还没有历史记录</div>'}
+function exportData(){const blob=new Blob([JSON.stringify({entries,activities,profile},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="nutri-backup.json";a.click();URL.revokeObjectURL(a.href)}
+function importData(ev){const file=ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(Array.isArray(d)){entries=d;activities=[]}else if(d&&Array.isArray(d.entries)){entries=d.entries;activities=Array.isArray(d.activities)?d.activities:[];profile=d.profile&&typeof d.profile==="object"?d.profile:{}}else throw Error();localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities));localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));loadProfile();save();alert("导入成功")}catch(e){alert("文件格式不正确")}};r.readAsText(file)}
+function clearToday(){if(confirm("确定清空今天的饮食和运动记录？")){entries=entries.filter(e=>e.date!==todayKey());activities=activities.filter(a=>a.date!==todayKey());localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activities));save()}}
+document.getElementById("photoInput").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;const img=document.getElementById("preview");img.src=URL.createObjectURL(file);img.style.display="block";document.getElementById("photoFields").style.display="block"});
+function photoToSearch(){const name=document.getElementById("photoName").value.trim(),grams=Number(document.getElementById("photoGrams").value);if(!name||grams<=0){alert("请填写食物名称和份量");return}showTab("add");document.getElementById("search").value=name;renderSearch();document.getElementById("customName").value=name;document.getElementById("customGrams").value=grams;document.getElementById("customMeal").value=document.getElementById("photoMeal").value;alert("请在搜索结果中添加，或填写营养数据后手动添加。")}
+loadProfile();renderAll();renderSearch();
+</script>
+</body>
+</html>
